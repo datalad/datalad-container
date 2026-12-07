@@ -2,6 +2,9 @@ name: crippled-filesystems
 
 on: [pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   test:
 
@@ -11,12 +14,8 @@ jobs:
     - name: Set up system
       shell: bash
       run: |
-        bash <(wget -q -O- http://neuro.debian.net/_files/neurodebian-travis.sh)
-        # enable repo for devel git-annex, if needed
-        #sudo sed -e 's|\(deb.*data\)|#\1|' -e 's|/debian |/debian-devel |' /etc/apt/sources.list.d/neurodebian.sources.list | sudo tee /etc/apt/sources.list.d/neurodebian-devel.sources.list
         sudo apt-get update -qq
-        sudo apt-get install eatmydata
-        sudo eatmydata apt-get install git-annex-standalone dosfstools
+        sudo apt-get install -qq --no-install-recommends -y eatmydata dosfstools
         # 500 MB VFAT FS in a box
         sudo dd if=/dev/zero of=/crippledfs.img count=500 bs=1M
         sudo mkfs.vfat /crippledfs.img
@@ -27,15 +26,24 @@ jobs:
       run: |
         git config --global user.email "test@github.land"
         git config --global user.name "GitHub Almighty"
-    - uses: actions/checkout@v4
-    - name: Set up Python 3.9
-      uses: actions/setup-python@v5
+    - uses: actions/checkout@v7
+    - name: Use Docker's classic image store
+      run: |
+        [ -f /etc/docker/daemon.json ] || echo '{}' | sudo tee /etc/docker/daemon.json >/dev/null
+        sudo jq '.features["containerd-snapshotter"] = false' \
+          /etc/docker/daemon.json > "$RUNNER_TEMP/daemon.json"
+        sudo cp "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
+        sudo systemctl restart docker
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v7
       with:
-        python-version: 3.9
+        python-version: '3.12'
     - name: Install dependencies
       run: |
-        pip install -r requirements-devel.txt
         python -m pip install --upgrade pip
+        python -m pip install datalad-installer
+        datalad-installer --sudo ok git-annex -m datalad/packages
+        python -m pip install -r requirements-devel.txt
         tools/ci/install-singularity.sh
     - name: Installation
       run: |
