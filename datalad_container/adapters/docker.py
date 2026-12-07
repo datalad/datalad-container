@@ -32,6 +32,28 @@ lgr = logging.getLogger("datalad.containers.adapters.docker")
 # be documented somewhere.
 
 
+def _is_within_directory(directory, target):
+    abs_directory = os.path.abspath(directory)
+    abs_target = os.path.abspath(target)
+    prefix = os.path.commonprefix([abs_directory, abs_target])
+    return prefix == abs_directory
+
+
+def _safe_extract(tar, path=".", members=None, *, numeric_owner=False):
+    """Extract `tar` to `path`, refusing members outside of it."""
+    for member in tar.getmembers():
+        member_path = os.path.join(path, member.name)
+        if not _is_within_directory(path, member_path):
+            raise Exception("Attempted Path Traversal in Tar File")
+    # Choose the extraction filter where Python supports them (3.12+ and
+    # security backports): without one, Python 3.12 and 3.13 warn that 3.14
+    # changes the default (DeprecationWarning, an error under DataLad's
+    # pytest plugin).  "tar" keeps what was extracted before (modes,
+    # owners) and refuses members that would end up outside of `path`.
+    kwargs = {"filter": "tar"} if hasattr(tarfile, "tar_filter") else {}
+    tar.extractall(path, members, numeric_owner=numeric_owner, **kwargs)
+
+
 def save(image, path):
     """Save and extract a docker image to a directory.
 
@@ -56,26 +78,7 @@ def save(image, path):
                 os.makedirs(path)
             elif os.listdir(path):
                 raise OSError("Directory {} is not empty".format(path))
-            def is_within_directory(directory, target):
-
-                abs_directory = os.path.abspath(directory)
-                abs_target = os.path.abspath(target)
-
-                prefix = os.path.commonprefix([abs_directory, abs_target])
-
-                return prefix == abs_directory
-
-            def safe_extract(tar, path=".", members=None, *, numeric_owner=False):
-
-                for member in tar.getmembers():
-                    member_path = os.path.join(path, member.name)
-                    if not is_within_directory(path, member_path):
-                        raise Exception("Attempted Path Traversal in Tar File")
-
-                tar.extractall(path, members, numeric_owner=numeric_owner)
-
-
-            safe_extract(tar, path=path)
+            _safe_extract(tar, path=path)
             lgr.info("Saved %s to %s", image, path)
 
 
