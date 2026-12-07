@@ -15,7 +15,7 @@ jobs:
       shell: bash
       run: |
         sudo apt-get update -qq
-        sudo apt-get install -qq --no-install-recommends -y eatmydata dosfstools
+        sudo apt-get install -qq --no-install-recommends -y dosfstools
         # 500 MB VFAT FS in a box
         sudo dd if=/dev/zero of=/crippledfs.img count=500 bs=1M
         sudo mkfs.vfat /crippledfs.img
@@ -27,6 +27,8 @@ jobs:
         git config --global user.email "test@github.land"
         git config --global user.name "GitHub Almighty"
     - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
     - name: Use Docker's classic image store
       run: |
         [ -f /etc/docker/daemon.json ] || echo '{}' | sudo tee /etc/docker/daemon.json >/dev/null
@@ -63,4 +65,4 @@ jobs:
         echo "== mount >>"
         mount
         echo "<< mount =="
-        python -m pytest -s -v --doctest-modules --cov=datalad_container --pyargs datalad_container
+        python -m pytest -s -v --doctest-modules --pyargs datalad_container
