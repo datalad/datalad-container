@@ -264,7 +264,8 @@ def test_extra_inputs(path=None):
         "image=sub/containers/container.img",
         re_=True,
     )
-    commit_msg = ds.repo.call_git(["show", "--format=%B"])
+    # on an adjusted branch (crippled FS) HEAD is git-annex's commit
+    commit_msg = ds.repo.format_commit("%B", ds.repo.get_corresponding_branch())
     cmd, runinfo = get_run_info(ds, commit_msg)
     assert set(
         [

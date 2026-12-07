@@ -53,6 +53,8 @@ jobs:
       env:
         # forces all test repos/paths into the VFAT FS
         TMPDIR: /crippledfs
+        # but singularity needs links to unpack image layers
+        SINGULARITY_TMPDIR: ${{ runner.temp }}
       run: |
         mkdir -p __testhome__
         cd __testhome__
