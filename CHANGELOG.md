@@ -1,4 +1,19 @@
 
+<a id='changelog-1.2.8'></a>
+# 1.2.8 (2026-12-08)
+
+## 🐛 Bug Fixes
+
+- Docker adapter: extract `docker save` tarballs with the `tar` extraction filter where Python supports it.  Python 3.12 and 3.13 (other than Debian's) warned that 3.14 changes the default, which DataLad's pytest plugin turns into an error, failing `containers-add` of docker images in tests.  (by [@yarikoptic](https://github.com/yarikoptic))
+
+## 🏠 Internal
+
+- Allow triggering a release manually ("Run workflow"), as GitHub now blocks `pull_request_target` on public repositories by default.  (by [@yarikoptic](https://github.com/yarikoptic))
+
+## 🧪 Tests
+
+- Run the tests in CI with `TMPDIR` on a VFAT filesystem, and fix two tests that read the adjusted branch's commit instead of the corresponding branch's.  (by [@yarikoptic](https://github.com/yarikoptic))
+
 <a id='changelog-1.2.7'></a>
 # 1.2.7 (2026-11-25)
 
