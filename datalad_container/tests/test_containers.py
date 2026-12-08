@@ -229,7 +229,9 @@ def test_container_update(ds_path=None, local_file=None, url=None):
 
     # Test commit message
     # In the above case it was updating existing image so should have "Update "
-    get_commit_msg = lambda *args: ds.repo.format_commit('%B')
+    # on an adjusted branch (crippled FS) HEAD is git-annex's commit
+    get_commit_msg = lambda *args: ds.repo.format_commit(
+        '%B', ds.repo.get_corresponding_branch())
     assert_in("Update ", get_commit_msg())
 
     # If we add a new image with update=True should say Configure
